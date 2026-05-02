@@ -1,0 +1,55 @@
+
+services:
+  # ── Local EVM blockchain node (Hardhat Network) ──────────────────────────
+  blockchain:
+    image: node:20-alpine
+    working_dir: /app
+    volumes:
+      - .:/app
+    # Install deps and start the Hardhat JSON-RPC node on 0.0.0.0:8545
+    command: >
+      sh -c "
+        apk add --no-cache python3 make g++ git wget &&
+        npm install &&
+        npx hardhat compile &&
+        npx hardhat node --hostname 0.0.0.0 --port 8545
+      "
+    ports:
+      - "8545:8545"
+    networks:
+      - vault-net
+    healthcheck:
+      # Hardhat only accepts JSON-RPC POST requests — a plain GET returns 400.
+      # We send a minimal eth_chainId call and check the response contains "result".
+      test:
+        [
+          "CMD-SHELL",
+          "wget -qO- --post-data='{\"jsonrpc\":\"2.0\",\"method\":\"eth_chainId\",\"params\":[],\"id\":1}' --header='Content-Type: application/json' http://localhost:8545 | grep -q result"
+        ]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 60s
+
+  # ── Contract deployer ─────────────────────────────────────────────────────
+  deployer:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    environment:
+      - BLOCKCHAIN_URL=http://blockchain:8545
+      - HARDHAT_NETWORK_URL=http://blockchain:8545
+    depends_on:
+      blockchain:
+        condition: service_healthy
+    command: ["sh", "./docker/entrypoint.sh"]
+    volumes:
+      - .:/app
+    networks:
+      - vault-net
+    # Keep container alive briefly after deployment so logs are visible
+    restart: "no"
+
+networks:
+  vault-net:
+    driver: bridge

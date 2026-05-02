@@ -1,0 +1,22 @@
+{
+  "name": "secure-vault-system",
+  "version": "1.0.0",
+  "description": "Two-contract secure vault system: AuthorizationManager + SecureVault with EIP-712 off-chain signing",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test tests/system.spec.js",
+    "deploy": "hardhat run scripts/deploy.js --network localhost",
+    "node": "hardhat node"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^4.0.0",
+    "hardhat": "^2.22.0"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "^5.0.2",
+    "ethers": "^6.11.0"
+  }
+}
